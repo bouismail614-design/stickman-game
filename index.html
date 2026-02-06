@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <base target="_self">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stickman Fighting Game - 2D Canvas Battle</title>
+    <meta name="description" content="A simple 2D stickman fighting game with two characters, health bars, punch attacks, and keyboard controls.">
+    <meta name="keywords" content="stickman, fighting game, 2D game, HTML5 canvas, JavaScript game, arcade game">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        canvas {
+            display: block;
+            background-color: #1e293b;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+        .key {
+            display: inline-block;
+            background-color: #334155;
+            color: #f8fafc;
+            padding: 8px 12px;
+            margin: 4px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border: 2px solid #475569;
+            min-width: 40px;
+            text-align: center;
+        }
+        .health-bar {
+            transition: width 0.3s ease;
+        }
+        .player1-controls .key {
+            background-color: #3b82f6;
+            border-color: #60a5fa;
+        }
+        .player2-controls .key {
+            background-color: #ef4444;
+            border-color: #f87171;
+        }
+        .game-container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-white p-4 md:p-6">
+    <div class="game-container">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold bg-gradient-to-r from-blue-500 to-red-500 bg-clip-text text-transparent mb-3">
+                Stickman Fighting Arena
+            </h1>
+            <p class="text-slate-300 max-w-2xl mx-auto">
+                A 2D canvas fighting game with two stickman characters. Control them with keyboard and battle to be the last one standing!
+            </p>
+        </header>
+
+        <!-- Game Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <!-- Player 1 Stats -->
+            <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl p-5 border border-slate-700">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center mr-3">
+                            <span class="text-xl font-bold">P1</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-blue-300">Blue Stickman</h3>
+                    </div>
+                    <div class="text-2xl font-bold" id="player1-score">0</div>
+                </div>
+                
+                <div class="mb-4">
+                    <div class="flex justify-between text-sm text-slate-300 mb-1">
+                        <span>Health</span>
+                        <span id="player1-health-text">100%</span>
+                    </div>
+                    <div class="h-6 bg-slate-700 rounded-full overflow-hidden">
+                        <div id="player1-health" class="health-bar h-full bg-gradient-to-r from-blue-500 to-blue-400 rounded-full" style="width: 100%"></div>
+                    </div>
+                </div>
+                
+                <div class="player1-controls">
+                    <h4 class="font-semibold text-blue-200 mb-3">Controls</h4>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="text-center">
+                            <div class="key">A</div>
+                            <div class="text-xs text-slate-400 mt-1">Move Left</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="key">D</div>
+                            <div class="text-xs text-slate-400 mt-1">Move Right</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="key">W</div>
+                            <div class="text-xs text-slate-400 mt-1">Punch</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Player 2 Stats -->
+            <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl p-5 border border-slate-700">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 rounded-full bg-red-500 flex items-center justify-center mr-3">
+                            <span class="text-xl font-bold">P2</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-red-300">Red Stickman</h3>
+                    </div>
+                    <div class="text-2xl font-bold" id="player2-score">0</div>
+                </div>
+                
+                <div class="mb-4">
+                    <div class="flex justify-between text-sm text-slate-300 mb-1">
+                        <span>Health</span>
+                        <span id="player2-health-text">100%</span>
+                    </div>
+                    <div class="h-6 bg-slate-700 rounded-full overflow-hidden">
+                        <div id="player2-health" class="health-bar h-full bg-gradient-to-r from-red-500 to-red-400 rounded-full" style="width: 100%"></div>
+                    </div>
+                </div>
+                
+                <div class="player2-controls">
+                    <h4 class="font-semibold text-red-200 mb-3">Controls</h4>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="text-center">
+                            <div class="key">←</div>
+                            <div class="text-xs text-slate-400 mt-1">Move Left</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="key">→</div>
+                            <div class="text-xs text-slate-400 mt-1">Move Right</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="key">↑</div>
+                            <div class="text-xs text-slate-400 mt-1">Punch</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Canvas -->
+        <div class="flex justify-center mb-6">
+            <div class="relative">
+                <canvas id="gameCanvas" width="900" height="500"></canvas>
+                
+                <!-- Game Over Overlay -->
+                <div id="gameOverOverlay" class="absolute inset-0 bg-black/80 flex flex-col items-center justify-center rounded-xl hidden">
+                    <h2 id="winnerText" class="text-4xl font-bold mb-6"></h2>
+                    <button id="restartButton" class="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-8 py-3 rounded-lg font-bold text-xl hover:scale-105 transition-transform duration-200">
+                        Play Again
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Instructions & Status -->
+        <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl p-5 border border-slate-700 mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <h3 class="text-xl font-bold text-emerald-300 mb-3">Game Rules</h3>
+                    <ul class="space-y-2 text-slate-300">
+                        <li class="flex items-start">
+                            <div class="w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center mr-2 mt-0.5 flex-shrink-0">
+                                <div class="w-2 h-2 bg-white rounded-full"></div>
+                            </div>
+                            <span>Reduce opponent's health to 0 to win a round</span>
+                        </li>
+                        <li class="flex items-start">
+                            <div class="w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center mr-2 mt-0.5 flex-shrink-0">
+                                <div class="w-2 h-2 bg-white rounded-full"></div>
+                            </div>
+                            <span>First to win 3 rounds wins the match</span>
+                        </li>
+                        <li class="flex items-start">
+                            <div class="w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center mr-2 mt-0.5 flex-shrink-0">
+                                <div class="w-2 h-2 bg-white rounded-full"></div>
+                            </div>
+                            <span>Punch when close to opponent to deal damage</span>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="text-xl font-bold text-amber-300 mb-3">Status</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span class="text-slate-300">Round</span>
+                            <span id="current-round" class="font-bold text-amber-300">1</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-300">Game State</span>
+                            <span id="game-state" class="font-bold text-green-400">Active</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-300">FPS</span>
+                            <span id="fps-counter" class="font-bold">60</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3 class="text-xl font-bold text-purple-300 mb-3">Special Moves</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-center">
+                            <div class="key">SPACE</div>
+                            <span class="ml-3 text-slate-300">Pause/Resume Game</span>
+                        </div>
+                        <div class="flex items-center">
+                            <div class="key">R</div>
+                            <span class="ml-3 text-slate-300">Reset Round</span>
+                        </div>
+                        <div class="flex items-center">
+                            <div class="key">ESC</div>
+                            <span class="ml-3 text-slate-300">Reset Match</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center text-slate-400 text-sm mt-8">
+            <p>Stickman Fighting Game • Built with HTML5 Canvas & JavaScript • Use keyboard controls to fight</p>
+        </footer>
+    </div>
+
+    <!-- Game JavaScript -->
+    <script>
+        // Game Constants
+        const GAME_WIDTH = 900;
+        const GAME_HEIGHT = 500;
+        const GROUND_Y = 400;
+        const GRAVITY = 0.5;
+        const PLAYER_WIDTH = 20;
+        const PLAYER_HEIGHT = 60;
+        const PUNCH_DAMAGE = 10;
+        const PUNCH_COOLDOWN = 30; // frames
+        const MAX_HEALTH = 100;
+        const WINNING_SCORE = 3;
+
+        // Game State
+        const gameState = {
+            isRunning: true,
+            currentRound: 1,
+            scores: { player1: 0, player2: 0 },
+            gameOver: false,
+            winner: null,
+            lastFrameTime: 0,
+            fps: 60
+        };
+
+        // Player Objects
+        const player1 = {
+            x: 200,
+            y: GROUND_Y - PLAYER_HEIGHT,
+            width: PLAYER_WIDTH,
+            height: PLAYER_HEIGHT,
+            velocityX: 0,
+            velocityY: 0,
+            isJumping: false,
+            health: MAX_HEALTH,
+            color: "#3b82f6",
+            punchCooldown: 0,
+            isPunching: false,
+            punchFrame: 0,
+            facingRight: true,
+            score: 0
+        };
+
+        const player2 = {
+            x: 700,
+            y: GROUND_Y - PLAYER_HEIGHT,
+            width: PLAYER_WIDTH,
+            height: PLAYER_HEIGHT,
+            velocityX: 0,
+            velocityY: 0,
+            isJumping: false,
+            health: MAX_HEALTH,
+            color: "#ef4444",
+            punchCooldown: 0,
+            isPunching: false,
+            punchFrame: 0,
+            facingRight: false,
+            score: 0
+        };
+
+        // Key State Tracking
+        const keys = {
+            KeyA: false, // Player1 Left
+            KeyD: false, // Player1 Right
+            KeyW: false, // Player1 Punch
+            ArrowLeft: false, // Player2 Left
+            ArrowRight: false, // Player2 Right
+            ArrowUp: false, // Player2 Punch
+            Space: false, // Pause
+            KeyR: false, // Reset Round
+            Escape: false // Reset Match
+        };
+
+        // DOM Elements
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const player1HealthBar = document.getElementById("player1-health");
+        const player2HealthBar = document.getElementById("player2-health");
+        const player1HealthText = document.getElementById("player1-health-text");
+        const player2HealthText = document.getElementById("player2-health-text");
+        const player1Score = document.getElementById("player1-score");
+        const player2Score = document.getElementById("player2-score");
+        const currentRound = document.getElementById("current-round");
+        const gameStateElement = document.getElementById("game-state");
+        const fpsCounter = document.getElementById("fps-counter");
+        const gameOverOverlay = document.getElementById("gameOverOverlay");
+        const winnerText = document.getElementById("winnerText");
+        const restartButton = document.getElementById("restartButton");
+
+        // Initialize Game
+        function initGame() {
+            // Set up event listeners
+            window.addEventListener("keydown", handleKeyDown);
+            window.addEventListener("keyup", handleKeyUp);
+            restartButton.addEventListener("click", resetMatch);
+
+            // Start game loop
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Handle Key Down Events
+        function handleKeyDown(event) {
+            if (keys.hasOwnProperty(event.code)) {
+                keys[event.code] = true;
+                
+                // Handle special keys
+                if (event.code === "Space" && !event.repeat) {
+                    togglePause();
+                }
+                if (event.code === "KeyR" && !event.repeat) {
+                    resetRound();
+                }
+                if (event.code === "Escape" && !event.repeat) {
+                    resetMatch();
+                }
+            }
+        }
+
+        // Handle Key Up Events
+        function handleKeyUp(event) {
+            if (keys.hasOwnProperty(event.code)) {
+                keys[event.code] = false;
+            }
+        }
+
+        // Toggle Pause
+        function togglePause() {
+            gameState.isRunning = !gameState.isRunning;
+            gameStateElement.textContent = gameState.isRunning ? "Active" : "Paused";
+        }
+
+        // Reset Round
+        function resetRound() {
+            // Reset player positions and health
+            player1.x = 200;
+            player1.y = GROUND_Y - PLAYER_HEIGHT;
+            player1.velocityX = 0;
+            player1.velocityY = 0;
+            player1.health = MAX_HEALTH;
+            player1.punchCooldown = 0;
+            player1.isPunching = false;
+
+            player2.x = 700;
+            player2.y = GROUND_Y - PLAYER_HEIGHT;
+            player2.velocityX = 0;
+            player2.velocityY = 0;
+            player2.health = MAX_HEALTH;
+            player2.punchCooldown = 0;
+            player2.isPunching = false;
+
+            updateHealthBars();
+            gameState.gameOver = false;
+            gameOverOverlay.classList.add("hidden");
+        }
+
+        // Reset Match
+        function resetMatch() {
+            resetRound();
+            gameState.currentRound = 1;
+            gameState.scores.player1 = 0;
+            gameState.scores.player2 = 0;
+            player1.score = 0;
+            player2.score = 0;
+            updateScoreDisplay();
+            currentRound.textContent = gameState.currentRound;
+            gameState.winner = null;
+        }
+
+        // Update Player Movement
+        function updatePlayerMovement(player, leftKey, rightKey, punchKey) {
+            // Horizontal movement
+            if (keys[leftKey]) {
+                player.velocityX = -5;
+                player.facingRight = false;
+            } else if (keys[rightKey]) {
+                player.velocityX = 5;
+                player.facingRight = true;
+            } else {
+                player.velocityX = 0;
+            }
+
+            // Update position
+            player.x += player.velocityX;
+
+            // Boundary checking
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.width > GAME_WIDTH) player.x = GAME_WIDTH - player.width;
+
+            // Gravity and jumping
+            if (!player.isJumping && player.y < GROUND_Y - PLAYER_HEIGHT) {
+                player.velocityY += GRAVITY;
+                player.y += player.velocityY;
+                
+                if (player.y >= GROUND_Y - PLAYER_HEIGHT) {
+                    player.y = GROUND_Y - PLAYER_HEIGHT;
+                    player.velocityY = 0;
+                    player.isJumping = false;
+                }
+            }
+
+            // Punching
+            if (keys[punchKey] && player.punchCooldown <= 0) {
+                player.isPunching = true;
+                player.punchFrame = 0;
+                player.punchCooldown = PUNCH_COOLDOWN;
+            }
+
+            // Update punch cooldown
+            if (player.punchCooldown > 0) {
+                player.punchCooldown--;
+            }
+
+            // Update punch animation
+            if (player.isPunching) {
+                player.punchFrame++;
+                if (player.punchFrame > 10) { // Punch lasts 10 frames
+                    player.isPunching = false;
+                }
+            }
+        }
+
+        // Check Collision
+        function checkCollision(p1, p2) {
+            return p1.x < p2.x + p2.width &&
+                   p1.x + p1.width > p2.x &&
+                   p1.y < p2.y + p2.height &&
+                   p1.y + p1.height > p2.y;
+        }
+
+        // Check Punch Hit
+        function checkPunchHit(attacker, defender) {
+            if (!attacker.isPunching || attacker.punchFrame < 3 || attacker.punchFrame > 8) {
+                return false;
+            }
+
+            // Calculate punch range based on direction
+            const punchRange = 40;
+            const punchX = attacker.facingRight ? 
+                attacker.x + attacker.width : 
+                attacker.x - punchRange;
+            const punchWidth = punchRange;
+
+            // Check if punch hits defender
+            return punchX < defender.x + defender.width &&
+                   punchX + punchWidth > defender.x &&
+                   attacker.y < defender.y + defender.height &&
+                   attacker.y + attacker.height > defender.y;
+        }
+
+        // Update Game Logic
+        function updateGame() {
+            if (!gameState.isRunning) return;
+
+            // Update player movements
+            updatePlayerMovement(player1, "KeyA", "KeyD", "KeyW");
+            updatePlayerMovement(player2, "ArrowLeft", "ArrowRight", "ArrowUp");
+
+            // Check for punches and apply damage
+            if (checkPunchHit(player1, player2)) {
+                player2.health -= PUNCH_DAMAGE;
+                updateHealthBars();
+            }
+            
+            if (checkPunchHit(player2, player1)) {
+                player1.health -= PUNCH_DAMAGE;
+                updateHealthBars();
+            }
+
+            // Check for round end
+            if (player1.health <= 0 || player2.health <= 0) {
+                endRound();
+            }
+        }
+
+        // End Round
+        function endRound() {
+            // Determine round winner
+            if (player1.health <= 0) {
+                gameState.scores.player2++;
+                player2.score++;
+            } else {
+                gameState.scores.player1++;
+                player1.score++;
+            }
+
+            updateScoreDisplay();
+
+            // Check for match win
+            if (gameState.scores.player1 >= WINNING_SCORE || gameState.scores.player2 >= WINNING_SCORE) {
+                endMatch();
+            } else {
+                // Start next round
+                gameState.currentRound++;
+                currentRound.textContent = gameState.currentRound;
+                setTimeout(resetRound, 1500);
+            }
+        }
+
+        // End Match
+        function endMatch() {
+            gameState.gameOver = true;
+            gameState.winner = gameState.scores.player1 > gameState.scores.player2 ? "Player 1" : "Player 2";
+            
+            winnerText.textContent = `${gameState.winner} Wins the Match!`;
+            gameOverOverlay.classList.remove("hidden");
+        }
+
+        // Update Health Bars Display
+        function updateHealthBars() {
+            const p1HealthPercent = Math.max(0, player1.health) / MAX_HEALTH * 100;
+            const p2HealthPercent = Math.max(0, player2.health) / MAX_HEALTH * 100;
+
+            player1HealthBar.style.width = `${p1HealthPercent}%`;
+            player2HealthBar.style.width = `${p2HealthPercent}%`;
+
+            player1HealthText.textContent = `${Math.max(0, Math.floor(player1.health))}%`;
+            player2HealthText.textContent = `${Math.max(0, Math.floor(player2.health))}%`;
+        }
+
+        // Update Score Display
+        function updateScoreDisplay() {
+            player1Score.textContent = player1.score;
+            player2Score.textContent = player2.score;
+        }
+
+        // Draw Background
+        function drawBackground() {
+            // Sky gradient
+            const gradient = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
+            gradient.addColorStop(0, "#0f172a");
+            gradient.addColorStop(1, "#1e293b");
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+            // Ground
+            ctx.fillStyle = "#334155";
+            ctx.fillRect(0, GROUND_Y, GAME_WIDTH, GAME_HEIGHT - GROUND_Y);
+
+            // Ground pattern
+            ctx.strokeStyle = "#475569";
+            ctx.lineWidth = 2;
+            for (let i = 0; i < GAME_WIDTH; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, GROUND_Y);
+                ctx.lineTo(i, GROUND_Y + 10);
+                ctx.stroke();
+            }
+
+            // Center line
+            ctx.strokeStyle = "#64748b";
+            ctx.setLineDash([10, 10]);
+            ctx.beginPath();
+            ctx.moveTo(GAME_WIDTH / 2, GROUND_Y);
+            ctx.lineTo(GAME_WIDTH / 2, GAME_HEIGHT);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // Draw Stickman
+        function drawStickman(player) {
+            ctx.save();
+            ctx.translate(player.x + player.width / 2, player.y);
+
+            // Body color
+            ctx.fillStyle = player.color;
+            ctx.strokeStyle = player.color;
+            ctx.lineWidth = 3;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+
+            // Head
+            ctx.beginPath();
+            ctx.arc(0, -35, 15, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Body
+            ctx.beginPath();
+            ctx.moveTo(0, -20);
+            ctx.lineTo(0, 10);
+            ctx.stroke();
+
+            // Arms
+            const armAngle = player.isPunching ? 
+                (player.facingRight ? -Math.PI/3 : Math.PI/3) : 
+                (player.punchCooldown > PUNCH_COOLDOWN - 10 ? 0.3 : 0);
+            
+            // Punching arm
+            ctx.beginPath();
+            ctx.moveTo(0, -10);
+            if (player.facingRight) {
+                ctx.lineTo(30 + (player.isPunching ? 20 : 0), -10 + (player.isPunching ? -10 : 0));
+            } else {
+                ctx.lineTo(-30 - (player.isPunching ? 20 : 0), -10 + (player.isPunching ? -10 : 0));
+            }
+            ctx.stroke();
+
+            // Other arm
+            ctx.beginPath();
+            ctx.moveTo(0, -5);
+            if (player.facingRight) {
+                ctx.lineTo(-20, 5);
+            } else {
+                ctx.lineTo(20, 5);
+            }
+            ctx.stroke();
+
+            // Legs
+            const walkOffset = Math.sin(Date.now() / 100) * 5;
+            ctx.beginPath();
+            ctx.moveTo(0, 10);
+            ctx.lineTo(-10, 30 + (player.velocityX !== 0 ? walkOffset : 0));
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(0, 10);
+            ctx.lineTo(10, 30 - (player.velocityX !== 0 ? walkOffset : 0));
+            ctx.stroke();
+
+            // Punch effect
+            if (player.isPunching && player.punchFrame > 2 && player.punchFrame < 9) {
+                ctx.fillStyle = "#fbbf24";
+                ctx.beginPath();
+                const punchX = player.facingRight ? 50 : -50;
+                const punchY = -20;
+                ctx.arc(punchX, punchY, 15, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Punch glow
+                ctx.shadowColor = "#fbbf24";
+                ctx.shadowBlur = 15;
+                ctx.beginPath();
+                ctx.arc(punchX, punchY, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+
+            ctx.restore();
+        }
+
+        // Draw Health Bars on Canvas
+        function drawCanvasHealthBars() {
+            // Player 1 Health Bar
+            const p1BarWidth = 200;
+            const p1BarX = 50;
+            const p1BarY = 30;
+            const p1HealthPercent = Math.max(0, player1.health) / MAX_HEALTH;
+
+            // Background
+            ctx.fillStyle = "#334155";
+            ctx.fillRect(p1BarX, p1BarY, p1BarWidth, 20);
+
+            // Health
+            const gradient1 = ctx.createLinearGradient(p1BarX, p1BarY, p1BarX + p1BarWidth * p1HealthPercent, p1BarY);
+            gradient1.addColorStop(0, "#3b82f6");
+            gradient1.addColorStop(1, "#60a5fa");
+            ctx.fillStyle = gradient1;
+            ctx.fillRect(p1BarX, p1BarY, p1BarWidth * p1HealthPercent, 20);
+
+            // Border
+            ctx.strokeStyle = "#475569";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(p1BarX, p1BarY, p1BarWidth, 20);
+
+            // Player 1 Text
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "bold 16px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText(`P1: ${Math.max(0, Math.floor(player1.health))}%`, p1BarX + p1BarWidth / 2, p1BarY + 15);
+
+            // Player 2 Health Bar
+            const p2BarWidth = 200;
+            const p2BarX = GAME_WIDTH - p2BarWidth - 50;
+            const p2BarY = 30;
+            const p2HealthPercent = Math.max(0, player2.health) / MAX_HEALTH;
+
+            // Background
+            ctx.fillStyle = "#334155";
+            ctx.fillRect(p2BarX, p2BarY, p2BarWidth, 20);
+
+            // Health
+            const gradient2 = ctx.createLinearGradient(p2BarX, p2BarY, p2BarX + p2BarWidth * p2HealthPercent, p2BarY);
+            gradient2.addColorStop(0, "#ef4444");
+            gradient2.addColorStop(1, "#f87171");
+            ctx.fillStyle = gradient2;
+            ctx.fillRect(p2BarX, p2BarY, p2BarWidth * p2HealthPercent, 20);
+
+            // Border
+            ctx.strokeStyle = "#475569";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(p2BarX, p2BarY, p2BarWidth, 20);
+
+            // Player 2 Text
+            ctx.fillStyle = "#f8fafc";
+            ctx.fillText(`P2: ${Math.max(0, Math.floor(player2.health))}%`, p2BarX + p2BarWidth / 2, p2BarY + 15);
+        }
+
+        // Draw Round Info
+        function drawRoundInfo() {
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "bold 20px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText(`Round ${gameState.currentRound}`, GAME_WIDTH / 2, 70);
+            
+            ctx.font = "16px Arial";
+            ctx.fillText(`Score: ${player1.score} - ${player2.score}`, GAME_WIDTH / 2, 95);
+        }
+
+        // Draw Game
+        function drawGame() {
+            // Clear canvas
+            ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+            // Draw background
+            drawBackground();
+
+            // Draw players
+            drawStickman(player1);
+            drawStickman(player2);
+
+            // Draw health bars on canvas
+            drawCanvasHealthBars();
+
+            // Draw round info
+            drawRoundInfo();
+
+            // Draw collision debug (uncomment for debugging)
+            /*
+            ctx.strokeStyle = "#00ff00";
+            ctx.strokeRect(player1.x, player1.y, player1.width, player1.height);
+            ctx.strokeRect(player2.x, player2.y, player2.width, player2.height);
+            */
+        }
+
+        // Calculate FPS
+        function calculateFPS(currentTime) {
+            if (gameState.lastFrameTime) {
+                const deltaTime = currentTime - gameState.lastFrameTime;
+                gameState.fps = Math.round(1000 / deltaTime);
+                fpsCounter.textContent = gameState.fps;
+            }
+            gameState.lastFrameTime = currentTime;
+        }
+
+        // Game Loop
+        function gameLoop(currentTime) {
+            calculateFPS(currentTime);
+            updateGame();
+            drawGame();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start the game
+        initGame();
+    </script>
+</body>
+</html>

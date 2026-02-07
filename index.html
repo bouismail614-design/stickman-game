@@ -1,44 +1,71 @@
 <!DOCTYPE html>
 <html>
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no"/>
 
-<title>Stickman PRO</title>
+<title>Stickman Shadow Fight PRO</title>
 
 <style>
 html,body{
-    margin:0;
-    overflow:hidden;
-    background:#000;
-    touch-action:none;
-    font-family:Arial;
+margin:0;
+overflow:hidden;
+background:#000;
+touch-action:none;
+font-family:Arial;
 }
 
-canvas{display:block;background:#111}
+/* خلفية */
+body{
+background:url("https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1920") center/cover no-repeat;
+}
 
+canvas{display:block}
+
+/* أزرار */
 .btn{
- position:fixed;
- width:65px;height:65px;
- border-radius:50%;
- background:rgba(255,255,255,.2);
- color:white;
- display:flex;
- justify-content:center;
- align-items:center;
- font-size:22px;
+position:fixed;
+width:70px;height:70px;
+border-radius:50%;
+background:rgba(255,255,255,.15);
+border:2px solid rgba(255,255,255,.3);
+display:flex;
+justify-content:center;
+align-items:center;
+font-size:22px;
+color:white;
 }
 
-#left{bottom:80px;left:20px}
-#right{bottom:80px;left:100px}
-#jump{bottom:80px;right:160px}
-#attack{bottom:80px;right:80px}
-#skill{bottom:160px;right:120px}
+/* أماكن */
+#left{bottom:90px;left:20px}
+#right{bottom:90px;left:110px}
+#jump{bottom:90px;right:160px}
+#attack{bottom:90px;right:70px}
+#skill{bottom:170px;right:115px}
 
 .ui{
- position:fixed;
- top:10px;left:10px;
- color:white;
+position:fixed;
+top:10px;
+left:10px;
+color:white;
+font-size:18px;
+}
+
+/* المتجر */
+#shop{
+display:none;
+position:fixed;
+inset:0;
+background:rgba(0,0,0,.92);
+color:white;
+padding:20px;
+overflow:auto;
+}
+
+button{
+padding:10px;
+margin:6px;
+font-size:16px;
 }
 </style>
 </head>
@@ -46,141 +73,204 @@ canvas{display:block;background:#111}
 <body>
 
 <div class="ui">
-❤️ <span id="hp">100</span>
-⭐ <span id="score">0</span>
-🏁 <span id="level">1</span>
+❤️ HP: <span id="hp">100</span><br>
+⭐ Score: <span id="score">0</span><br>
+💰 Coins: <span id="coinsUI">0</span>
+</div>
+
+<button id="shopBtn" style="position:fixed;top:10px;right:10px">🛒</button>
+
+<!-- متجر -->
+<div id="shop">
+<h2>🛒 المتجر</h2>
+
+<p>Coins: <span id="coins">0</span></p>
+
+<button onclick="buySword()">⚔ سيف قوي (50)</button><br>
+<button onclick="buyFire()">🔥 مهارة قوية (70)</button><br>
+<button onclick="buySkin()">🎨 سكن أخضر (30)</button><br>
+
+<h3>💳 شحن عملات</h3>
+<button onclick="charge(100)">100 Coins</button>
+<button onclick="charge(300)">300 Coins</button>
+<button onclick="charge(1000)">1000 Coins</button>
+
+<br><br>
+<button onclick="closeShop()">❌ إغلاق</button>
 </div>
 
 <canvas id="game"></canvas>
 
 <div id="left" class="btn">◀</div>
 <div id="right" class="btn">▶</div>
-<div id="jump" class="btn">⬆</div>
+<div id="jump" class="btn">↑</div>
 <div id="attack" class="btn">⚔</div>
 <div id="skill" class="btn">🔥</div>
 
 <script>
-const c = document.getElementById("game");
-const ctx = c.getContext("2d");
+const c=document.getElementById("game");
+const ctx=c.getContext("2d");
+c.width=innerWidth;
+c.height=innerHeight;
 
-c.width = innerWidth;
-c.height = innerHeight;
-
-let worldWidth = 4000;
-let cameraX = 0;
-
-let player = {x:100,y:400,w:40,h:70,vx:0,vy:0,hp:100};
+/* لاعب */
+let player={x:100,y:400,w:40,h:70,vx:0,vy:0,hp:100};
 
 let gravity=.6;
+let keys={};
 let enemies=[];
 let score=0;
-let level=1;
 
-let keys={};
+let coins=0;
+let damage=3;
+let skillDamage=7;
+let color="#00ffff";
 
-function bind(id,key){
- let el=document.getElementById(id);
- el.ontouchstart=()=>keys[key]=true;
- el.ontouchend=()=>keys[key]=false;
+/* أزرار لمس */
+["left","right","jump","attack","skill"].forEach(id=>{
+let el=document.getElementById(id);
+el.ontouchstart=()=>keys[id]=true;
+el.ontouchend=()=>keys[id]=false;
+});
+
+/* متجر */
+const shop=document.getElementById("shop");
+const shopBtn=document.getElementById("shopBtn");
+
+shopBtn.onclick=()=>{
+shop.style.display="block";
+updateCoins();
+};
+
+function closeShop(){
+shop.style.display="none";
 }
 
-["left","right","jump","attack","skill"].forEach(k=>bind(k,k));
-
-function spawnEnemy(){
- enemies.push({
-   x: player.x + 600 + Math.random()*400,
-   y:400,
-   w:40,h:70,
-   hp:30+level*10
- });
+/* شراء */
+function buySword(){
+if(coins>=50){
+coins-=50;
+damage+=3;
+save();
+}
 }
 
-function spawnBoss(){
- enemies.push({
-   x: player.x + 900,
-   y:380,
-   w:80,h:110,
-   hp:200
- });
+function buyFire(){
+if(coins>=70){
+coins-=70;
+skillDamage+=5;
+save();
+}
 }
 
+function buySkin(){
+if(coins>=30){
+coins-=30;
+color="#00ff00";
+save();
+}
+}
+
+/* شحن (حاليًا وهمي) */
+function charge(amount){
+coins+=amount;
+save();
+}
+
+/* حفظ */
+function save(){
+localStorage.setItem("coins",coins);
+localStorage.setItem("damage",damage);
+localStorage.setItem("skillDamage",skillDamage);
+localStorage.setItem("color",color);
+updateCoins();
+}
+
+/* تحميل */
+coins=+localStorage.getItem("coins")||0;
+damage=+localStorage.getItem("damage")||3;
+skillDamage=+localStorage.getItem("skillDamage")||7;
+color=localStorage.getItem("color")||"#00ffff";
+
+function updateCoins(){
+coinsUI.innerText=coins;
+coinsEl.innerText=coins;
+}
+
+/* عدو */
+function spawn(){
+enemies.push({
+x:c.width+50,
+y:400,
+w:40,
+h:70,
+hp:30
+});
+}
+
+/* تصادم */
 function hit(a,b){
- return a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.h && a.y+a.h>b.y;
+return a.x<b.x+b.w &&
+a.x+a.w>b.x &&
+a.y<b.y+b.h &&
+a.y+a.h>b.y;
 }
 
 function update(){
 
- if(keys.left) player.vx=-5;
- else if(keys.right) player.vx=5;
- else player.vx=0;
+if(keys.left)player.vx=-5;
+else if(keys.right)player.vx=5;
+else player.vx=0;
 
- if(keys.jump && player.y>=400) player.vy=-13;
+if(keys.jump && player.y>=400)player.vy=-12;
 
- player.vy+=gravity;
+player.vy+=gravity;
 
- player.x+=player.vx;
- player.y+=player.vy;
+player.x+=player.vx;
+player.y+=player.vy;
 
- if(player.y>400){player.y=400;player.vy=0;}
+if(player.y>400){player.y=400;player.vy=0;}
 
- cameraX = player.x - 200;
+enemies.forEach(e=>{
+e.x-=2;
 
- enemies.forEach(e=>{
-   e.x-=1.5+level*0.5;
+if(hit(player,e))player.hp-=.2;
 
-   if(hit(player,e)) player.hp-=0.2;
+if(keys.attack && hit(player,e))e.hp-=damage;
+if(keys.skill && hit(player,e))e.hp-=skillDamage;
+});
 
-   if(keys.attack && hit(player,e)) e.hp-=3;
-   if(keys.skill && hit(player,e)) e.hp-=8;
- });
+enemies=enemies.filter(e=>{
+if(e.hp<=0){
+score+=10;
+coins+=5;
+return false;
+}
+return true;
+});
 
- enemies=enemies.filter(e=>{
-   if(e.hp<=0){score+=10;return false;}
-   return true;
- });
+if(Math.random()<.02)spawn();
 
- if(score>level*150){
-   level++;
-   spawnEnemy();
-   spawnEnemy();
-   if(level%3==0) spawnBoss();
- }
-
- if(Math.random()<0.02) spawnEnemy();
-
- hp.innerText=Math.floor(player.hp);
- scoreSpan.innerText=score;
- levelSpan.innerText=level;
+hp.innerText=Math.floor(player.hp);
+score.innerText=score;
+updateCoins();
 }
 
 function draw(){
+ctx.clearRect(0,0,c.width,c.height);
 
- ctx.clearRect(0,0,c.width,c.height);
+ctx.fillStyle=color;
+ctx.fillRect(player.x,player.y,player.w,player.h);
 
- ctx.save();
- ctx.translate(-cameraX,0);
-
- ctx.fillStyle="#333";
- ctx.fillRect(0,470,worldWidth,200);
-
- ctx.fillStyle="cyan";
- ctx.fillRect(player.x,player.y,player.w,player.h);
-
- ctx.fillStyle="red";
- enemies.forEach(e=>ctx.fillRect(e.x,e.y,e.w,e.h));
-
- ctx.restore();
+ctx.fillStyle="#ff3333";
+enemies.forEach(e=>ctx.fillRect(e.x,e.y,e.w,e.h));
 }
 
 function loop(){
- update();
- draw();
- requestAnimationFrame(loop);
+update();
+draw();
+requestAnimationFrame(loop);
 }
-
-let hp=document.getElementById("hp");
-let scoreSpan=document.getElementById("score");
-let levelSpan=document.getElementById("level");
 
 loop();
 </script>
